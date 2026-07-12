@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ギリシャ神話 登場人物フラッシュカード</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  .card-container { perspective: 1200px; }
+  .card-inner {
+    position: relative; width: 100%; height: 100%;
+    transition: transform 0.65s cubic-bezier(.4,0,.2,1);
+    transform-style: preserve-3d;
+  }
+  .card-inner.flipped { transform: rotateY(180deg); }
+  .card-face {
+    position: absolute; width: 100%; height: 100%;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    border-radius: 1.2rem;
+  }
+  .card-back-face { transform: rotateY(180deg); }
+</style>
+</head>
+<body class="bg-gradient-to-br from-indigo-950 via-blue-900 to-cyan-900 min-h-screen text-white">
+<div class="max-w-2xl mx-auto px-4 py-6">
+  <div class="text-center mb-5">
+    <h1 class="text-2xl font-bold mb-1">⚡ ギリシャ神話フラッシュカード</h1>
+    <p class="text-blue-200 text-sm">50以上の神々・英雄・怪物を学ぶ</p>
+  </div>
+
+  <!-- Category Filter -->
+  <div class="flex flex-wrap gap-1 justify-center mb-4">
+    <button id="catAll" onclick="setCategory('all')" class="cat-btn bg-white text-indigo-900 px-3 py-1 rounded-full text-xs font-medium">すべて</button>
+    <button id="catOlympian" onclick="setCategory('olympian')" class="cat-btn text-white bg-white/10 hover:bg-white/20 px-3 py-1 rounded-full text-xs font-medium transition-all">オリンポス12神</button>
+    <button id="catTitan" onclick="setCategory('titan')" class="cat-btn text-white bg-white/10 hover:bg-white/20 px-3 py-1 rounded-full text-xs font-medium transition-all">ティタン</button>
+    <button id="catHero" onclick="setCategory('hero')" class="cat-btn text-white bg-white/10 hover:bg-white/20 px-3 py-1 rounded-full text-xs font-medium transition-all">英雄</button>
+    <button id="catMonster" onclick="setCategory('monster')" class="cat-btn text-white bg-white/10 hover:bg-white/20 px-3 py-1 rounded-full text-xs font-medium transition-all">怪物</button>
+    <button id="catNymph" onclick="setCategory('nymph')" class="cat-btn text-white bg-white/10 hover:bg-white/20 px-3 py-1 rounded-full text-xs font-medium transition-all">精霊・その他</button>
+  </div>
+
+  <!-- Progress -->
+  <div class="flex justify-between text-xs text-blue-200 mb-2 px-1">
+    <span id="cardCount">1 / 1</span>
+    <span id="statsLine">正解: 0 | 不正解: 0 | 正解率: 0%</span>
+  </div>
+  <div class="w-full bg-black/30 rounded-full h-1.5 mb-4">
+    <div id="progressBar" class="bg-cyan-400 h-1.5 rounded-full transition-all"></div>
+  </div>
+
+  <!-- Card -->
+  <div class="card-container w-full h-80 mb-4 cursor-pointer" onclick="flipCard()" role="button" tabindex="0" aria-label="カードをクリックして裏返す">
+    <div class="card-inner" id="cardInner">
+      <div class="card-face bg-gradient-to-br from-indigo-800 to-blue-700 flex flex-col items-center justify-center p-8 shadow-2xl border border-white/20">
+        <div id="catBadge" class="text-xs uppercase tracking-widest text-cyan-300 mb-3"></div>
+        <div id="cardEmoji" class="text-5xl mb-3"></div>
+        <div id="cardName" class="text-3xl font-bold text-center mb-1"></div>
+        <div id="cardRoman" class="text-sm text-blue-200 mb-4"></div>
+        <div class="text-blue-300 text-xs opacity-70">タップして詳細を見る</div>
+      </div>
+      <div class="card-face card-back-face bg-gradient-to-br from-gray-900 to-indigo-900 flex flex-col justify-center p-6 shadow-2xl border border-white/20 overflow-y-auto">
+        <div id="cardBackContent" class="w-full text-sm space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Answer Buttons -->
+  <div id="answerBtns" class="hidden flex gap-3 mb-4 justify-center">
+    <button onclick="markAnswer(false)" class="flex-1 bg-red-700 hover:bg-red-600 py-2 px-4 rounded-lg font-medium transition-all">✗ 不正解</button>
+    <button onclick="markAnswer(true)" class="flex-1 bg-green-700 hover:bg-green-600 py-2 px-4 rounded-lg font-medium transition-all">✓ 正解</button>
+  </div>
+
+  <!-- Controls -->
+  <div class="flex items-center justify-between mb-3">
+    <button onclick="prevCard()" class="bg-white/10 hover:bg-white/20 px-4 py-2 rounded-lg transition-all" aria-label="前のカード">← 前へ</button>
+    <label class="flex items-center gap-2 text-sm cursor-pointer">
+      <input type="checkbox" id="knownCheck" onchange="toggleKnown()" class="accent-green-400 w-4 h-4" aria-label="習得済み">
+      <span>習得済み</span>
+    </label>
+    <button onclick="nextCard()" class="bg-white/10 hover:bg-white/20 px-4 py-2 rounded-lg transition-all" aria-label="次のカード">次へ →</button>
+  </div>
+  <div class="flex gap-2 justify-center">
+    <button onclick="shuffle()" class="bg-white/10 hover:bg-white/20 px-3 py-2 rounded-lg text-sm transition-all">🔀 シャッフル</button>
+    <button onclick="resetProgress()" class="bg-white/10 hover:bg-white/20 px-3 py-2 rounded-lg text-sm transition-all">🔄 リセット</button>
+  </div>
+
+  <!-- Stats -->
+  <div class="mt-5 bg-black/30 rounded-xl p-4 text-sm">
+    <div class="text-center font-medium mb-3 text-blue-200">📊 学習統計</div>
+    <div class="grid grid-cols-3 gap-3 text-center">
+      <div class="bg-white/10 rounded-lg p-2"><div class="text-lg font-bold" id="stStudied">0</div><div class="text-xs text-blue-300">学習済</div></div>
+      <div class="bg-white/10 rounded-lg p-2"><div class="text-lg font-bold" id="stCorrect">0</div><div class="text-xs text-blue-300">正解</div></div>
+      <div class="bg-white/10 rounded-lg p-2"><div class="text-lg font-bold" id="stAccuracy">0%</div><div class="text-xs text-blue-300">正解率</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CARDS = [
+  // OLYMPIANS
+  {id:'z1',cat:'olympian',emoji:'⚡',name:'ゼウス',roman:'Zeus / Jupiter',domain:'天空・雷・神々の王',family:'クロノスとレアの息子。ヘラの夫',myths:'ティタノマキア（ティタン族との戦い）。多くの恋愛譚。百人百神の父',symbols:'雷霆（ケラウノス）・鷲・オーク'},
+  {id:'z2',cat:'olympian',emoji:'👑',name:'ヘラ',roman:'Hera / Juno',domain:'結婚・出産・女神の女王',family:'クロノスとレアの娘。ゼウスの妻',myths:'ゼウスの浮気相手への嫉妬深い報復。ヘラクレスへの迫害',symbols:'孔雀・牛・ユリ'},
+  {id:'z3',cat:'olympian',emoji:'🌊',name:'ポセイドン',roman:'Poseidon / Neptune',domain:'海・地震・馬',family:'クロノスとレアの息子。ゼウスの兄',myths:'アテネとの支配権争い。オデュッセウス漂流の原因',symbols:'三叉槍（トリアイナ）・馬・イルカ'},
+  {id:'z4',cat:'olympian',emoji:'🦉',name:'アテナ',roman:'Athena / Minerva',domain:'知恵・戦略・工芸',family:'ゼウスの頭から生まれた。処女神',myths:'アラクネとの織物競争。トロイア戦争のギリシャ支援',symbols:'フクロウ・オリーブ・盾（アイギス）'},
+  {id:'z5',cat:'olympian',emoji:'☀️',name:'アポロン',roman:'Apollo / Apollo',domain:'太陽・芸術・予言・癒し',family:'ゼウスとレトの息子。アルテミスの双子',myths:'デルフォイの神託。ダフネへの求愛。ミュウサへの指導',symbols:'竪琴・弓矢・月桂樹・太陽'},
+  {id:'z6',cat:'olympian',emoji:'🌙',name:'アルテミス',roman:'Artemis / Diana',domain:'狩猟・月・処女・野生動物',family:'ゼウスとレトの娘。アポロンの双子',myths:'アクタイオンの変身。カリストをクマに変える',symbols:'弓矢・鹿・月・松明'},
+  {id:'z7',cat:'olympian',emoji:'🪽',name:'ヘルメス',roman:'Hermes / Mercury',domain:'商業・旅・伝令・泥棒',family:'ゼウスとマイアの息子',myths:'アポロンの牛盗み。死者を冥界へ案内（プシコポンポス）',symbols:'翼のあるサンダル・カドゥケウス（蛇の杖）・翼帽'},
+  {id:'z8',cat:'olympian',emoji:'⚔️',name:'アレス',roman:'Ares / Mars',domain:'戦争・暴力・男性的な力',family:'ゼウスとヘラの息子',myths:'アフロディテとの密通。オットス・エフィアルテスとの戦い',symbols:'槍・盾・兜・犬・禿鷹'},
+  {id:'z9',cat:'olympian',emoji:'💘',name:'アフロディテ',roman:'Aphrodite / Venus',domain:'愛・美・欲望',family:'ウラノスの切断された性器から海の泡より生誕（ヘシオドス版）',myths:'トロイア戦争の原因（パリスの審判）。アドニスへの愛',symbols:'ハト・バラ・ミルトス・貝殻'},
+  {id:'z10',cat:'olympian',emoji:'🔥',name:'ヘファイストス',roman:'Hephaestus / Vulcan',domain:'鍛冶・工芸・火',family:'ゼウスとヘラの息子。アフロディテの夫',myths:'アフロディテとアレスを網で捕らえる。アキレウスの甲冑製作',symbols:'槌・金床・火・鑿'},
+  {id:'z11',cat:'olympian',emoji:'🌾',name:'デメテル',roman:'Demeter / Ceres',domain:'農業・穀物・季節',family:'クロノスとレアの娘。ゼウスの姉',myths:'ペルセポネがハデスに攫われ冬が訪れる（四季の起源）',symbols:'麦・松明・角笛'},
+  {id:'z12',cat:'olympian',emoji:'🍇',name:'ディオニュソス',roman:'Dionysus / Bacchus',domain:'ワイン・豊穣・演劇・狂乱',family:'ゼウスとセメレの息子',myths:'テーバイの女たちの狂気。ミダス王を救う。演劇（悲劇）の守護',symbols:'ブドウ・葡萄酒・チルソス（杖）・ヒョウ'},
+  // TITANS
+  {id:'t1',cat:'titan',emoji:'⏰',name:'クロノス',roman:'Kronos / Saturn',domain:'時間・農業・ティタンの王',family:'ウラノスとガイアの息子。レアの夫',myths:'父ウラノスを去勢。子供を飲み込む。ゼウスに敗北',symbols:'鎌・砂時計'},
+  {id:'t2',cat:'titan',emoji:'🌍',name:'プロメテウス',roman:'Prometheus',domain:'先見の明・文明・人類への愛',family:'イアペトスの息子。エピメテウスの兄',myths:'人間に火を与える。ゼウスに怒られ岩に縛られワシに肝臓を食われ続ける',symbols:'松明・鎖・火'},
+  {id:'t3',cat:'titan',emoji:'🌅',name:'ヒュペリオン',roman:'Hyperion',domain:'太陽・光・見ること',family:'ウラノスとガイアの息子。テイアの夫',myths:'ヘリオス（太陽）・セレネ（月）・エオス（夜明け）の父',symbols:'太陽'},
+  {id:'t4',cat:'titan',emoji:'🗺',name:'アトラス',roman:'Atlas',domain:'天を支えること・天文',family:'イアペトスの息子',myths:'ティタノマキアでゼウスに敗れ天を支える刑に。ヘラクレスが一時代わる',symbols:'地球儀・天球'},
+  {id:'t5',cat:'titan',emoji:'🌊',name:'オーケアノス',roman:'Oceanus',domain:'大洋・川・水の源',family:'ウラノスとガイアの息子。テティスの夫',myths:'世界をとりまく大河。多くのニンフの父',symbols:'川・魚・蛇'},
+  // HEROES
+  {id:'h1',cat:'hero',emoji:'💪',name:'ヘラクレス',roman:'Heracles / Hercules',domain:'英雄の典型・怪力',family:'ゼウスとアルクメネの息子',myths:'12の功業（アウゲイアスの牛舎掃除、ヒュドラ退治 等）。メガラを狂気で殺す',symbols:'棍棒・ライオンの毛皮・弓'},
+  {id:'h2',cat:'hero',emoji:'🏺',name:'アキレウス',roman:'Achilles',domain:'戦士・不死身（踵以外）',family:'ペレウスとテティスの息子',myths:'トロイア戦争最強の戦士。ヘクトル討伐。踵に矢を受け死亡',symbols:'槍・盾・踵'},
+  {id:'h3',cat:'hero',emoji:'⚓',name:'オデュッセウス',roman:'Odysseus / Ulysses',domain:'知恵・策略・旅',family:'ラエルテスの息子。ペネロペの夫',myths:'木馬の策。10年の漂流（オデュッセイア）。セイレーン・キュクロプス・スキュラ',symbols:'木馬・弓・橄欖の木'},
+  {id:'h4',cat:'hero',emoji:'🌟',name:'ペルセウス',roman:'Perseus',domain:'英雄・怪物退治',family:'ゼウスとダナエの息子',myths:'メデューサの首を切る。アンドロメダを海の怪物から救う',symbols:'翼のあるサンダル・鎌・メデューサの首'},
+  {id:'h5',cat:'hero',emoji:'🐏',name:'ヤソン（イアソン）',roman:'Jason',domain:'冒険・黄金の羊毛',family:'アイソンの息子',myths:'アルゴナウタイ（黄金の羊毛探索）。魔女メデイアとの愛憎',symbols:'黄金の羊毛・船アルゴー'},
+  {id:'h6',cat:'hero',emoji:'🏛',name:'テセウス',roman:'Theseus',domain:'アテネの英雄・迷宮',family:'アイゲウスの息子（一説ではポセイドン）',myths:'ミノタウロス退治。アリアドネの糸。アマゾン族との戦い',symbols:'剣・糸・盾'},
+  {id:'h7',cat:'hero',emoji:'🎵',name:'オルフェウス',roman:'Orpheus',domain:'音楽・詩・冥界からの帰還',family:'アポロンとムーサの息子',myths:'竪琴の名手。妻エウリュディケを迎えに冥界へ。振り返り失う',symbols:'竪琴・蛇'},
+  {id:'h8',cat:'hero',emoji:'🦁',name:'ベレロフォン',roman:'Bellerophon',domain:'英雄・天馬使い',family:'コリントス王の息子',myths:'天馬ペガサスを捕まえる。キマイラ退治。オリュンポスに昇ろうとして落馬',symbols:'ペガサス・槍'},
+  // MONSTERS
+  {id:'m1',cat:'monster',emoji:'🐍',name:'メデューサ',roman:'Medusa',domain:'怪物・石化の視線',family:'ゴルゴン三姉妹の一人。フォルキュスの娘',myths:'見た者を石に変える。ペルセウスに首を切られる。切断後ペガサス誕生',symbols:'蛇の髪・石化の眼'},
+  {id:'m2',cat:'monster',emoji:'🐂',name:'ミノタウロス',roman:'Minotaur',domain:'怪物・迷宮',family:'ミノス王の妃パシパエとクレタの牡牛の子',myths:'クレタの迷宮に幽閉。毎年生贄を喰らう。テセウスに退治',symbols:'牛の頭・人間の体・迷宮'},
+  {id:'m3',cat:'monster',emoji:'👁',name:'キュクロプス',roman:'Cyclops',domain:'怪物・一つ目',family:'ウラノスとガイアの子（ヘシオドス版）',myths:'ポリュペモスはオデュッセウスの仲間を食べる。「オウディス（誰でもない）」の計略で脱出',symbols:'一つ目・岩・羊'},
+  {id:'m4',cat:'monster',emoji:'🌊',name:'スキュラとカリュブディス',roman:'Scylla & Charybdis',domain:'海の双怪物',family:'クラタイイスの娘（スキュラ）',myths:'オデュッセウスが二者択一で航行。「スキュラかカリュブディスか」の語源',symbols:'岩礁・渦巻き'},
+  {id:'m5',cat:'monster',emoji:'🔥',name:'キマイラ',roman:'Chimera',domain:'怪物・火を吐く',family:'テュポンとエキドナの子',myths:'ライオン・ヤギ・蛇の複合怪物。ベレロフォンに退治',symbols:'三頭（ライオン・ヤギ・蛇）・火'},
+  {id:'m6',cat:'monster',emoji:'🦀',name:'ヒュドラ',roman:'Hydra',domain:'水の怪物・再生',family:'テュポンとエキドナの子',myths:'ヘラクレス12の功業の一つ。首を切ると二本生える。イオラオスの松明で焼き切る',symbols:'九頭・水・毒'},
+  {id:'m7',cat:'monster',emoji:'🦅',name:'ハルピュイア（ハーピー）',roman:'Harpies',domain:'嵐の精・拉致',family:'タウマスとエレクトラの娘たち',myths:'フィネウスの食事を奪い汚す。アルゴナウタイのボレアデスに追われる',symbols:'女性の顔・鳥の体・爪'},
+  // NYMPHS & OTHERS
+  {id:'n1',cat:'nymph',emoji:'🌸',name:'ペルセポネ',roman:'Persephone / Proserpina',domain:'冥界・春・植物の芽吹き',family:'ゼウスとデメテルの娘。ハデスの妻',myths:'ハデスに攫われ冥界の女王に。年の1/3を冥界で過ごす（四季の起源）',symbols:'ザクロ・松明・麦'},
+  {id:'n2',cat:'nymph',emoji:'🌊',name:'テティス',roman:'Thetis',domain:'海のニンフ・母の愛',family:'ネレウスの娘。アキレウスの母',myths:'息子アキレウスをステュクスに浸し不死身に（踵以外）。鍛冶神に甲冑を依頼',symbols:'波・銀色'},
+  {id:'n3',cat:'nymph',emoji:'🌿',name:'エコー',roman:'Echo',domain:'山のニンフ・声',family:'ニンフ',myths:'ヘラに罰せられ「他者の最後の言葉を繰り返すだけ」に。ナルキッソスへの片思い',symbols:'山・こだま'},
+  {id:'n4',cat:'nymph',emoji:'🌹',name:'カリプソ',roman:'Calypso',domain:'海のニンフ・永遠の愛',family:'アトラスの娘',myths:'オデュッセウスをオギュギア島に7年間引き留める。ゼウスの命令で解放',symbols:'島・洞窟'},
+  {id:'n5',cat:'nymph',emoji:'💀',name:'ハデス',roman:'Hades / Pluto',domain:'冥界・死者の国・富',family:'クロノスとレアの息子。ゼウスの兄',myths:'ペルセポネを誘拐。冥界の審判官。シシュポスを罰する',symbols:'双叉・兜（透明になる）・ケルベロス'},
+  {id:'n6',cat:'nymph',emoji:'🌬',name:'エオス',roman:'Eos / Aurora',domain:'夜明け・暁の女神',family:'ヒュペリオンとテイアの娘',myths:'ティトノスへの永遠の命（老いは止まらず）。毎日馬車で太陽の前を走る',symbols:'翼・薔薇色・馬車'},
+  {id:'n7',cat:'nymph',emoji:'🏛',name:'ムーサ（ミューズ）',roman:'Muses',domain:'芸術・学問の女神（9柱）',family:'ゼウスとムネモシュネの娘たち',myths:'詩人・芸術家に霊感を与える。カリオペ（叙事詩）・エラト（恋愛詩）等',symbols:'竪琴・巻物・天球'},
+  {id:'n8',cat:'nymph',emoji:'🐍',name:'エキドナ',roman:'Echidna',domain:'怪物の母・蛇女',family:'フォルキュスとケトの娘（一説）',myths:'多くの怪物の母（ケルベロス・ヒュドラ・スフィンクス・キマイラ等）',symbols:'蛇の下半身・女性の上半身'},
+  {id:'n9',cat:'nymph',emoji:'🔮',name:'モイラ（運命の女神）',roman:'Moirai / Fates',domain:'運命・生命の糸',family:'ゼウスとテミスの娘（ヘシオドス版）',myths:'クロト（紡ぐ）・ラケシス（測る）・アトロポス（切る）が人の運命を支配',symbols:'紡錘・糸・鋏'},
+  {id:'n10',cat:'nymph',emoji:'🦅',name:'イカロス',roman:'Icarus',domain:'英雄の子・過信の寓話',family:'ダイダロスの息子',myths:'蝋の翼で脱出。太陽に近づきすぎ溶けて海に墜落（イカリア海の名前の由来）',symbols:'蝋の翼・太陽・海'},
+  {id:'n11',cat:'nymph',emoji:'🌺',name:'サテュロス（パン）',roman:'Pan / Faun',domain:'野生・音楽・牧羊神',family:'ヘルメスの息子（一説）',myths:'シリンクスへの求愛と葦笛の誕生。パンの音に驚く＝「パニック」の語源',symbols:'笛・山羊の足・角'},
+  {id:'n12',cat:'nymph',emoji:'👁',name:'テイレシアス',roman:'Tiresias',domain:'盲目の予言者',family:'テーバイの人間',myths:'男女を経験した盲目の予言者。オイディプスに真実を告げる。長生き（7代）',symbols:'杖・ミミズク'},
+  {id:'h9',cat:'hero',emoji:'🦸',name:'ディオスクロイ（カストルとポルックス）',roman:'Dioscuri',domain:'双子の英雄・航海の守護',family:'ゼウスとレダの息子たち',myths:'アルゴナウタイに参加。争いでカストルが死亡。ポルックスが半分の不死をわかちあう（ふたご座の起源）',symbols:'双星・馬・槍'},
+  {id:'h10',cat:'hero',emoji:'🏹',name:'アタランテ',roman:'Atalante',domain:'女性英雄・狩猟・競走',family:'イアソスの娘',myths:'カリュドンの猪狩りに参加。黄金のリンゴを使った求婚レース（ヒッポメネス）',symbols:'弓・黄金のリンゴ・猪'},
+];
+
+let state = { cat:'all', deck:[], index:0, flipped:false, stats:{}, known:{} };
+
+function init() {
+  const s = localStorage.getItem('myth_stats'); if(s) state.stats = JSON.parse(s);
+  const k = localStorage.getItem('myth_known'); if(k) state.known = JSON.parse(k);
+  buildDeck(); renderCard(); updateStats();
+}
+
+function buildDeck() {
+  state.deck = CARDS.filter(c => state.cat === 'all' || c.cat === state.cat);
+  state.index = Math.min(state.index, Math.max(0, state.deck.length - 1));
+}
+
+function setCategory(cat) {
+  state.cat = cat;
+  document.querySelectorAll('.cat-btn').forEach(b => {
+    b.className = 'cat-btn text-white bg-white/10 hover:bg-white/20 px-3 py-1 rounded-full text-xs font-medium transition-all';
+  });
+  const ids = {all:'catAll',olympian:'catOlympian',titan:'catTitan',hero:'catHero',monster:'catMonster',nymph:'catNymph'};
+  document.getElementById(ids[cat]).className = 'cat-btn bg-white text-indigo-900 px-3 py-1 rounded-full text-xs font-medium';
+  buildDeck(); state.index = 0; resetFlip(); renderCard();
+}
+
+function renderCard() {
+  if (!state.deck.length) {
+    document.getElementById('cardName').textContent = '該当なし';
+    document.getElementById('cardEmoji').textContent = '';
+    document.getElementById('cardRoman').textContent = '';
+    document.getElementById('catBadge').textContent = '';
+    document.getElementById('cardBackContent').innerHTML = '';
+    return;
+  }
+  const c = state.deck[state.index];
+  const labels = {olympian:'⚡ オリンポス12神',titan:'🌍 ティタン',hero:'🦸 英雄',monster:'👾 怪物',nymph:'🌸 精霊・その他'};
+  document.getElementById('catBadge').textContent = labels[c.cat] || '';
+  document.getElementById('cardEmoji').textContent = c.emoji;
+  document.getElementById('cardName').textContent = c.name;
+  document.getElementById('cardRoman').textContent = c.roman;
+  document.getElementById('cardBackContent').innerHTML = `
+    <div class="text-center mb-4"><span class="text-4xl">${c.emoji}</span></div>
+    <h2 class="text-xl font-bold text-center mb-1">${c.name}</h2>
+    <p class="text-center text-blue-300 text-xs mb-4">${c.roman}</p>
+    <div class="space-y-2">
+      <div class="bg-white/10 rounded-lg p-2.5"><div class="text-xs text-cyan-300 mb-1">⚡ 司る領域</div><div>${c.domain}</div></div>
+      <div class="bg-white/10 rounded-lg p-2.5"><div class="text-xs text-cyan-300 mb-1">👨‍👩‍👧 家族関係</div><div>${c.family}</div></div>
+      <div class="bg-white/10 rounded-lg p-2.5"><div class="text-xs text-cyan-300 mb-1">📖 主な神話</div><div>${c.myths}</div></div>
+      <div class="bg-white/10 rounded-lg p-2.5"><div class="text-xs text-cyan-300 mb-1">🔱 シンボル</div><div>${c.symbols}</div></div>
+    </div>`;
+  document.getElementById('cardCount').textContent = `${state.index+1} / ${state.deck.length}`;
+  document.getElementById('progressBar').style.width = `${((state.index+1)/state.deck.length)*100}%`;
+  document.getElementById('knownCheck').checked = !!state.known[c.id];
+}
+
+function flipCard() {
+  state.flipped = !state.flipped;
+  document.getElementById('cardInner').classList.toggle('flipped', state.flipped);
+  document.getElementById('answerBtns').classList.toggle('hidden', !state.flipped);
+  if (state.flipped && state.deck.length) {
+    const c = state.deck[state.index];
+    if (!state.stats[c.id]) state.stats[c.id] = {studied:0,correct:0,incorrect:0};
+    state.stats[c.id].studied++;
+    localStorage.setItem('myth_stats', JSON.stringify(state.stats));
+  }
+}
+function markAnswer(ok) {
+  const c = state.deck[state.index];
+  if (!state.stats[c.id]) state.stats[c.id] = {studied:0,correct:0,incorrect:0};
+  if (ok) state.stats[c.id].correct++; else state.stats[c.id].incorrect++;
+  localStorage.setItem('myth_stats', JSON.stringify(state.stats));
+  updateStats(); setTimeout(()=>nextCard(),300);
+}
+function nextCard() { if(!state.deck.length)return; state.index=(state.index+1)%state.deck.length; resetFlip(); renderCard(); }
+function prevCard() { if(!state.deck.length)return; state.index=(state.index-1+state.deck.length)%state.deck.length; resetFlip(); renderCard(); }
+function resetFlip() {
+  state.flipped=false;
+  document.getElementById('cardInner').classList.remove('flipped');
+  document.getElementById('answerBtns').classList.add('hidden');
+}
+function shuffle() {
+  for(let i=state.deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[state.deck[i],state.deck[j]]=[state.deck[j],state.deck[i]];}
+  state.index=0; resetFlip(); renderCard();
+}
+function toggleKnown() {
+  const c = state.deck[state.index]; if(!c)return;
+  state.known[c.id] = document.getElementById('knownCheck').checked;
+  localStorage.setItem('myth_known', JSON.stringify(state.known));
+}
+function updateStats() {
+  let total=0,correct=0,incorrect=0;
+  Object.values(state.stats).forEach(s=>{total+=s.studied;correct+=s.correct;incorrect+=s.incorrect;});
+  const acc = (correct+incorrect)>0 ? Math.round(correct/(correct+incorrect)*100) : 0;
+  document.getElementById('statsLine').textContent = `正解: ${correct} | 不正解: ${incorrect} | 正解率: ${acc}%`;
+  document.getElementById('stStudied').textContent = total;
+  document.getElementById('stCorrect').textContent = correct;
+  document.getElementById('stAccuracy').textContent = acc+'%';
+}
+function resetProgress() {
+  if(confirm('学習記録をリセットしますか？')){
+    state.stats={}; state.known={};
+    localStorage.removeItem('myth_stats'); localStorage.removeItem('myth_known');
+    updateStats(); renderCard();
+  }
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight')nextCard();
+  else if(e.key==='ArrowLeft')prevCard();
+  else if(e.key===' '){e.preventDefault();flipCard();}
+});
+init();
+</script>
+</body>
+</html>
